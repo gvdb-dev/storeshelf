@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 import re
 
-_NUMBER = re.compile(r"\d[\d.,\s  ']*")
+_NUMBER = re.compile(r"\d[\d.,']*(?:[\s\u00a0\u202f]\d{3}(?![\d])[\d.,']*)*")
 
 
 def decode_entities(value):
@@ -30,8 +30,9 @@ def parse_price(value) -> float | None:
     """Read a price from a number or from text such as "$1,299.00" or "1.299,00 €".
 
     When both "." and "," appear, the last one is the decimal mark. A lone ","
-    followed by exactly two digits is a decimal mark; otherwise it separates
-    thousands. Returns None when there is no number.
+    followed by one or two digits is a decimal mark; otherwise it separates
+    thousands. A space joins digits only as a thousands group ("1 299,00"), so
+    "19.99 15.99" reads as 19.99. Returns None when there is no number.
     """
     if value is None or isinstance(value, bool):
         return None
@@ -40,7 +41,13 @@ def parse_price(value) -> float | None:
     match = _NUMBER.search(str(value))
     if not match:
         return None
-    num = re.sub(r"[\s  ']", "", match.group(0)).rstrip(".,")
+    parts = re.split(r"[\s\u00a0\u202f]+", match.group(0).strip())
+    num = parts[0]
+    for part in parts[1:]:
+        if "." in num or "," in num:
+            break
+        num += part
+    num = num.replace("'", "").rstrip(".,")
     if "." in num and "," in num:
         if num.rfind(",") > num.rfind("."):
             num = num.replace(".", "").replace(",", ".")
@@ -48,7 +55,7 @@ def parse_price(value) -> float | None:
             num = num.replace(",", "")
     elif "," in num:
         head, _, tail = num.rpartition(",")
-        if len(tail) == 2 and "," not in head:
+        if len(tail) in (1, 2) and "," not in head:
             num = f"{head}.{tail}"
         else:
             num = num.replace(",", "")

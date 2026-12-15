@@ -27,11 +27,17 @@ def parse_product(html: str, url: str) -> Product | None:
     if not title:
         return None
 
-    price = None
+    price = compare = None
     price_box = soup.find(class_=re.compile(r"productView-price", re.I))
     if price_box:
-        amount = price_box.find(class_=re.compile(r"price--withoutTax|price-section")) or price_box
-        price = parse_price(amount.get_text(" ", strip=True))
+        shown = price_box.find(class_="price--withoutTax") or price_box.find(class_="price--withTax")
+        if shown is not None:
+            price = parse_price(shown.get_text(" ", strip=True))
+        was = price_box.find(class_="price--non-sale")
+        if was is not None:
+            compare = parse_price(was.get_text(" ", strip=True))
+        if compare is not None and (price is None or compare <= price):
+            compare = None
 
     image = None
     img = soup.find("img", class_=re.compile(r"productView-image", re.I))
@@ -47,6 +53,6 @@ def parse_product(html: str, url: str) -> Product | None:
         brand=brand,
         image_url=image,
         rating=extract_rating(soup),
-        variants=[Variant(price=price, url=url)],
+        variants=[Variant(price=price, compare_at_price=compare, url=url)],
         source="bigcommerce",
     )

@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 import json
-import re
 
 from bs4 import BeautifulSoup
 
 from ..models import Product, Variant
 from ..text import clean, decode_entities, gender, parse_availability, parse_price
 from . import jsonld
-from .barcodes import find_barcodes
+from .barcodes import find_barcodes, json_objects
 from .ratings import extract_rating
 
-_INLINE_PRODUCT = re.compile(r'=\s*(\{[^;]{100,}?"variants"\s*:\s*\[.+?\]\s*\})', re.DOTALL)
 
 
 def looks_password_protected(body: str) -> bool:
@@ -96,10 +94,12 @@ def product_from_json(domain: str, p: dict, page: dict | None = None) -> Product
     """
     page = page or {}
     extras = page.get("variant_extras", {})
-    option_names = [o.get("name", "") for o in p.get("options", []) if isinstance(o, dict)]
+    option_names = [o.get("name", "") for o in p.get("options") or [] if isinstance(o, dict)]
 
     variants = []
-    for v in p.get("variants", []):
+    for v in p.get("variants") or []:
+        if not isinstance(v, dict):
+            continue
         vid = str(v.get("id")) if v.get("id") is not None else None
         extra = extras.get(vid, {}) if vid else {}
         values = [v.get("option1"), v.get("option2"), v.get("option3")]
@@ -170,8 +170,8 @@ def _variant_extras(soup: BeautifulSoup) -> dict[str, dict]:
         text = script.string or ""
         if "variants" not in text or "barcode" not in text.lower():
             continue
-        for m in _INLINE_PRODUCT.finditer(text):
-            _from_json_text(m.group(1), extras)
+        for obj in json_objects(text):
+            _walk(obj, extras, 0)
     return extras
 
 

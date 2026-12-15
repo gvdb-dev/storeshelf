@@ -69,7 +69,7 @@ async def refresh(domain):
         return products
 ```
 
-- **Prices in any format.** `$1,299.00`, `1.299,00 €` and `£12` all read correctly. Currency comes from the page or stays empty; it is never guessed.
+- **Prices in the usual formats.** `$1,299.00`, `1.299,00 €`, `1 299,00 €` and `£12` all read correctly, and a "was" price beside a sale price is not run together with it. Currency comes from the page or stays empty; it is never guessed.
 
 ## Bring your own client
 

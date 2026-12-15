@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from urllib.parse import urlparse
 
 from . import fetch, generic, shopify, sitemap
-from .models import FetchError, Product
+from .models import FetchError, PasswordProtected, Product
 
 logger = logging.getLogger("storeshelf")
 
@@ -41,6 +41,8 @@ async def read_product(url: str, client=None) -> Product | None:
         if "/products/" in urlparse(url).path:
             try:
                 return await shopify.product(url, c)
+            except PasswordProtected:
+                raise
             except (FetchError, ValueError):
                 pass
         return await generic.product(url, c)

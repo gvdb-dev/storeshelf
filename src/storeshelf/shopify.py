@@ -58,10 +58,14 @@ async def catalogue(
         url = f"https://{domain}/products.json?limit={PAGE_SIZE}&page={page}"
         resp = await fetch.get(client, url)
         status = resp.status_code
-        if status in (400, 404) and products:
-            logger.info("%s: page limit reached at page %d (%d products)", domain, page, len(products))
-            break
         if status >= 400:
+            if looks_password_protected(resp.text or ""):
+                raise PasswordProtected(domain)
+            if products:
+                # 400/404: Shopify's page limit. Anything else (blocked, rate limited,
+                # server error): keep what was read rather than lose it all.
+                logger.info("%s: HTTP %d at page %d, keeping %d products", domain, status, page, len(products))
+                break
             raise FetchError(status, url)
         try:
             data = resp.json()
@@ -77,7 +81,13 @@ async def catalogue(
             etag = resp.headers.get("etag")
             if etag:
                 etag_sink[page] = etag
-        products.extend(product_from_json(domain, p) for p in items if isinstance(p, dict))
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            try:
+                products.append(product_from_json(domain, item))
+            except Exception:  # noqa: BLE001, one odd product must not end the catalogue
+                logger.warning("%s: skipped a product that could not be read", domain, exc_info=True)
         if max_products is not None and len(products) >= max_products:
             return products[:max_products]
         if len(items) < PAGE_SIZE:
@@ -118,18 +128,30 @@ async def product(url: str, client) -> Product:
             return None
         return resp.text if resp.status_code == 200 else None
 
-    json_resp, html = await asyncio.gather(fetch.get(client, json_url), _page())
+    html_task = asyncio.ensure_future(_page())
+    try:
+        json_resp = await fetch.get(client, json_url)
+    except BaseException:
+        html_task.cancel()
+        raise
     if json_resp.status_code != 200:
+        html_task.cancel()
+        if looks_password_protected(json_resp.text or ""):
+            raise PasswordProtected(domain)
         raise FetchError(json_resp.status_code, json_url)
     try:
-        item = json_resp.json()["product"]
-    except (ValueError, KeyError, TypeError):
+        item = json_resp.json().get("product")
+    except (ValueError, AttributeError):
+        item = None
+    if not isinstance(item, dict):
+        html_task.cancel()
         if looks_password_protected(json_resp.text or ""):
-            raise PasswordProtected(domain) from None
-        raise FetchError(json_resp.status_code, json_url, "not product JSON") from None
+            raise PasswordProtected(domain)
+        raise FetchError(json_resp.status_code, json_url, "not product JSON")
+    html = await html_task
     meta = None
     if html:
-        ids = {str(v.get("id")) for v in item.get("variants", []) if v.get("id") is not None}
+        ids = {str(v.get("id")) for v in item.get("variants") or [] if isinstance(v, dict) and v.get("id") is not None}
         meta = page_meta(html, ids)
     return product_from_json(domain, item, meta)
 
@@ -149,8 +171,10 @@ async def enrich(domain: str, products: list[Product], client, *, delay: float =
             continue
         try:
             out.append(await product(f"https://{domain}/products/{base.handle}", client))
-        except (FetchError, ValueError):
-            logger.debug("%s: could not enrich %s", domain, base.handle)
+        except PasswordProtected:
+            raise
+        except Exception:  # noqa: BLE001, keep the product as it came
+            logger.debug("%s: could not enrich %s", domain, base.handle, exc_info=True)
             out.append(base)
     return out
 
@@ -222,7 +246,10 @@ async def catalogue_from_sitemap(
             await asyncio.sleep(delay)
         try:
             products.append(await product(url, client))
-        except (FetchError, ValueError):
+        except PasswordProtected:
+            raise
+        except Exception:  # noqa: BLE001, one bad product must not end the read
+            logger.debug("%s: could not read %s", domain, url, exc_info=True)
             failed += 1
             if failed > 10 and failed > len(products):
                 logger.warning("%s: stopping, %d failures against %d products", domain, failed, len(products))

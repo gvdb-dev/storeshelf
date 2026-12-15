@@ -108,7 +108,8 @@ def _variations(soup: BeautifulSoup, url: str) -> list[Variant]:
         if not isinstance(v, dict):
             continue
         options = {}
-        for key, val in (v.get("attributes") or {}).items():
+        attributes = v.get("attributes")
+        for key, val in (attributes.items() if isinstance(attributes, dict) else ()):
             name = re.sub(r"^(attribute_)?(pa_)?", "", key)
             if val:
                 options[name] = str(val)

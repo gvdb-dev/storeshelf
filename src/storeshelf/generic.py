@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import logging
+
 from . import fetch
 from .models import FetchError, Product
 from .parse import bigcommerce, jsonld, woocommerce
+
+logger = logging.getLogger("storeshelf")
 
 
 def detect_platform(html: str) -> str:
@@ -44,4 +48,8 @@ async def product(url: str, client, *, platform: str | None = None) -> Product |
         return None
     if resp.status_code != 200 or not resp.text:
         return None
-    return parse_page(resp.text, url, platform)
+    try:
+        return parse_page(resp.text, url, platform)
+    except Exception:  # noqa: BLE001, an odd page is "no product", not a crash
+        logger.debug("could not read %s", url, exc_info=True)
+        return None

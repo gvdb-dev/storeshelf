@@ -89,8 +89,8 @@ def breadcrumb(html) -> str | None:
     soup = _soup(html)
     for node in iter_nodes(soup):
         if has_type(node, "BreadcrumbList"):
-            items = node.get("itemListElement") or []
-            if len(items) >= 2 and isinstance(items[-2], dict):
+            items = node.get("itemListElement")
+            if isinstance(items, list) and len(items) >= 2 and isinstance(items[-2], dict):
                 item = items[-2]
                 inner = item.get("item")
                 name = item.get("name") or (inner.get("name") if isinstance(inner, dict) else None)
@@ -114,7 +114,7 @@ def parse_product(html, url: str) -> Product | None:
     if has_type(node, "ProductGroup") and isinstance(node.get("hasVariant"), list):
         for child in node["hasVariant"]:
             if isinstance(child, dict):
-                offers = _as_list(child.get("offers"))
+                offers = [o for o in _as_list(child.get("offers")) if isinstance(o, dict)]
                 v = _offer_to_variant(offers[0] if offers else {}, child.get("url") or url)
                 v.sku = v.sku or child.get("sku")
                 v.barcode = v.barcode or gtin_of(child)
