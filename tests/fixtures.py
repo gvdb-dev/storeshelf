@@ -62,3 +62,48 @@ BIGC_HTML = """<html><head><script src="https://cdn11.bigcommerce.com/s-abc/sten
 <div class="productView-price"><span class="price price--withoutTax">$49.95</span></div>
 <img class="productView-image--default" data-zoom-image="https://example-store.com/tote.jpg" src="t.jpg">
 </body></html>"""
+
+
+def shopify_product(pid, handle=None, *, variants=2, tags="summer, linen"):
+    """An invented product as /products.json and /products/{handle}.json return it."""
+    handle = handle or f"product-{pid}"
+    return {
+        "id": pid,
+        "title": f"Linen Shirt {pid} &amp; Co",
+        "handle": handle,
+        "body_html": "<p>Soft linen.</p>",
+        "vendor": "Fieldwork",
+        "product_type": "Shirts",
+        "tags": tags,
+        "options": [{"name": "Colour"}, {"name": "Size"}],
+        "images": [{"src": f"https://cdn.example-store.com/{handle}.jpg"}],
+        "variants": [
+            {"id": pid * 10 + i, "title": f"Red / {s}", "sku": f"LS-{pid}-{s}", "option1": "Red",
+             "option2": s, "option3": None, "price": "49.00", "compare_at_price": "59.00" if i == 0 else None,
+             "available": i == 0}
+            for i, s in enumerate(["M", "L"][:variants])
+        ],
+    }
+
+
+SHOPIFY_PAGE = """<html><head>
+<script type="application/ld+json">{"@type":"Product","name":"Linen Shirt","brand":{"name":"Fieldwork Studio"},
+"aggregateRating":{"ratingValue":"4.9","reviewCount":"14"},
+"offers":{"@type":"Offer","price":"49.00","availability":"https://schema.org/InStock"}}</script>
+<script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[
+ {"@type":"ListItem","position":1,"name":"Home"},{"@type":"ListItem","position":2,"name":"Shirts"},
+ {"@type":"ListItem","position":3,"name":"Linen Shirt"}]}</script>
+<meta property="product:gender" content="Men">
+</head><body><script type="application/json" id="product-json">
+{"id":7,"variants":[{"id":70,"barcode":"9300000000073","inventory_quantity":4},{"id":71,"barcode":"9300000000080"}]}
+</script></body></html>"""
+
+PASSWORD_SPLASH = """<html><body><form method="post" action="/password" id="login_form">
+<input type="hidden" name="form_type" value="storefront_password"></form></body></html>"""
+
+PASSWORD_SPLASH_DEV = """<html><body><p>This store is password protected.</p>
+<form action="/password" method="post"><input type="password" name="password"></form></body></html>"""
+
+LINKS_TO_PASSWORD = '<html><body><a href="/account/password">Reset</a></body></html>'
+
+CHALLENGE_HTML = "<html><body>Checking your browser before you continue.</body></html>"
