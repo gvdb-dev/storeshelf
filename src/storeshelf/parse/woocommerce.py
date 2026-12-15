@@ -23,7 +23,7 @@ NON_PRODUCT_PATH = re.compile(
     r"|pa_[\w-]+|brand|brands|category|categories|collections?|product-tags?)/",
     re.I,
 )
-_BRAND_IN_TITLE = re.compile(r"^(.+?)\s+[–—-]\s+")
+_BRAND_IN_TITLE = re.compile(r"^(.+?)\s+[\u2013\u2014-]\s+")
 
 
 def is_product_page(html) -> bool:
