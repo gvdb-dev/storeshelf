@@ -1,9 +1,11 @@
 # storeshelf
 
+[![PyPI](https://img.shields.io/pypi/v/storeshelf)](https://pypi.org/project/storeshelf/)
+
 Read an online store's products into one clean record: Shopify catalogues through their public JSON, and WooCommerce, BigCommerce or any page with schema.org product data through the store's sitemap. Each product comes with its variants, prices, stock, barcodes (GTIN, EAN, UPC) and star rating where the store shows them. There's also a cheap check for whether a Shopify catalogue changed since you last read it.
 
 ```bash
-pip install git+https://github.com/gvdb-dev/storeshelf
+pip install storeshelf
 storeshelf example-store.com --limit 2
 ```
 
