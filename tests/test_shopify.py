@@ -109,7 +109,8 @@ def test_default_client_user_agent():
     async def go():
         async with fetch.default_client() as c:
             return c.headers["User-Agent"]
-    assert run(go()).startswith("storeshelf/0.1.0 (+https://github.com/gvdb-dev/storeshelf)")
+    from storeshelf import __version__
+    assert run(go()).startswith(f"storeshelf/{__version__} (+https://github.com/gvdb-dev/storeshelf)")
 
 
 # Task 4: readers

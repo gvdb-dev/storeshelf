@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "storeshelf"
-version = "0.1.0"
+version = "0.1.1"
 description = "Read an online store's products into one clean record: Shopify catalogues, WooCommerce, BigCommerce and any page with schema.org product data, with barcodes, ratings and a cheap check for whether a catalogue changed."
 readme = "README.md"
 license = "Apache-2.0"
