@@ -52,7 +52,7 @@ Every product has the same fields whatever the platform, and `source` says where
 - **Shopify's page limit.** `/products.json` stops answering after an undocumented number of pages (often 50 to 100). storeshelf keeps what it has read and stops, rather than failing the whole read.
 - **Locked stores are named.** A store behind its password page raises `PasswordProtected` instead of a confusing JSON error, so you know not to retry soon.
 - **Barcodes follow the data, not the theme.** Themes hide barcodes in different scripts. storeshelf looks for the variant ids it already knows and reads the barcode beside them, so it keeps working when a store changes theme (`find_barcodes`).
-- **Did the catalogue change?** Shopify answers `304 Not Modified` to a page you send its ETag back for. Keep the ETags from one read, and next time `catalogue_unchanged` asks each page with them. Only when every page is unchanged and no page was added does it say so, so you never miss a removed product.
+- **Did the catalogue change?** Shopify answers `304 Not Modified` to a page you send its ETag back for. Keep the ETags from one read, and next time `catalogue_unchanged` asks each page with them. Only when every page is unchanged and no page was added does it say so, so you never miss a removed product. If a page came without an ETag it says "changed", and it waits half a second between requests (`delay`).
 
 ```python
 from storeshelf import MemoryEtagStore, catalogue_unchanged

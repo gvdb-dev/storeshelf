@@ -12,6 +12,7 @@ products on them would look like they disappeared from the new read.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Protocol
 
 from . import fetch
@@ -42,16 +43,20 @@ def _url(domain: str, page: int) -> str:
     return f"https://{domain}/products.json?limit={PAGE_SIZE}&page={page}"
 
 
-async def catalogue_unchanged(domain: str, client, store: EtagStore) -> bool:
+async def catalogue_unchanged(domain: str, client, store: EtagStore, *, delay: float = 0.5) -> bool:
     """True only if every stored page answers 304 and there is no new page after them.
 
-    Anything else (a changed page, an error, a block, nothing stored) is False,
-    meaning "read the catalogue again".
+    Anything else (a changed page, an error, a block, nothing stored, a page that
+    came without an ETag) is False, meaning "read the catalogue again".
+
+    Waits `delay` seconds between requests.
     """
     stored = await store.load(domain)
     if not stored:
         return False
     pages = sorted(stored)
+    if pages != list(range(1, len(pages) + 1)):
+        return False  # a page came without an ETag, so a change on it would go unseen
     for n in pages:
         try:
             resp = await fetch.get(client, _url(domain, n), headers={"If-None-Match": stored[n]})
@@ -59,6 +64,7 @@ async def catalogue_unchanged(domain: str, client, store: EtagStore) -> bool:
             return False
         if resp.status_code != 304:
             return False
+        await asyncio.sleep(delay)
     try:
         resp = await fetch.get(client, _url(domain, pages[-1] + 1))
     except FetchError:

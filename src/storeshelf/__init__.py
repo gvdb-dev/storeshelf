@@ -1,6 +1,6 @@
 """Read an online store's products into one clean record."""
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 from .models import Collection, FetchError, PasswordProtected, Product, Rating, StoreshelfError, Variant  # noqa: E402
 from .api import read_catalogue, read_product  # noqa: E402
