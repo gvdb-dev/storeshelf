@@ -91,6 +91,8 @@ Read only what stores make public, keep the delay, and respect each site's terms
 
 To find out what a store runs on first (platform, theme, apps, payments), see [storeprint](https://github.com/gvdb-dev/storeprint).
 
+More open source from gvdb: [gvdb.dev/open-source](https://gvdb.dev/open-source/).
+
 ## Licence
 
 Apache 2.0. See `LICENSE` and `NOTICE`.
